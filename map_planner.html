@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Season 3 Alliance Map Planner</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f5f7f8;
+  --surface: #ffffff;
+  --surface-2: #eef3f2;
+  --ink: #17212b;
+  --muted: #62707d;
+  --line: #d6dde2;
+  --line-strong: #aebac2;
+  --accent: #00736f;
+  --accent-dark: #07524f;
+  --gold: #b1812d;
+  --danger: #b33a2f;
+  --shadow: 0 16px 40px rgba(21, 32, 43, 0.08);
+  --radius: 8px;
+  --tile-size: minmax(58px, 1fr);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 18px clamp(16px, 3vw, 34px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.title-block h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 34px);
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+
+.meta {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.button {
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.button.warning {
+  border-color: #dba49f;
+  color: var(--danger);
+}
+
+.button.icon {
+  width: 36px;
+  padding: 0;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
+.button.primary:hover {
+  background: var(--accent-dark);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(680px, 1fr) 360px;
+  gap: 18px;
+  padding: 18px clamp(16px, 3vw, 34px) 30px;
+  align-items: start;
+}
+
+.workspace,
+.side-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.workspace {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcfc;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+}
+
+.field label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.field input,
+.field select,
+.field textarea {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  padding: 7px 9px;
+  font-size: 13px;
+}
+
+.field.search {
+  grid-column: span 3;
+}
+
+.field.tool {
+  grid-column: span 3;
+}
+
+.field.small {
+  grid-column: span 2;
+}
+
+.map-shell {
+  padding: 16px;
+  overflow: auto;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(13, var(--tile-size));
+  gap: 6px;
+  min-width: 850px;
+}
+
+.tile {
+  position: relative;
+  min-height: 92px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  padding: 7px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  text-align: left;
+  overflow: hidden;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 18px rgba(23, 33, 43, 0.09);
+}
+
+.tile:focus-visible {
+  outline: 3px solid rgba(0, 115, 111, 0.3);
+  outline-offset: 2px;
+}
+
+.tile.empty {
+  cursor: default;
+  background: repeating-linear-gradient(135deg, #edf1f3, #edf1f3 7px, #e4eaed 7px, #e4eaed 14px);
+  border-style: dashed;
+  color: #8a96a0;
+}
+
+.tile.empty:hover {
+  transform: none;
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.tile.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(23, 33, 43, 0.12), 0 12px 22px rgba(23, 33, 43, 0.1);
+}
+
+.tile.assigned {
+  border-color: color-mix(in srgb, var(--claim-color), #17212b 18%);
+}
+
+.tile.assigned::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--claim-color);
+}
+
+.tile.hidden {
+  display: none;
+}
+
+.tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+
+.coord {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.marker-pill {
+  border-radius: 999px;
+  border: 1px solid rgba(23, 33, 43, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.tile-main {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+}
+
+.building {
+  font-size: 13px;
+  line-height: 1.05;
+  font-weight: 900;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+}
+
+.bonus {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.1;
+  min-height: 24px;
+}
+
+.tile-bottom {
+  min-height: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.claim {
+  color: color-mix(in srgb, var(--claim-color), #17212b 30%);
+  font-size: 10px;
+  line-height: 1.05;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  display: none;
+  flex: 0 0 auto;
+}
+
+.tile.has-note .note-dot {
+  display: inline-block;
+}
+
+.type-trade-post {
+  background: #f6f0d9;
+}
+
+.type-village {
+  background: #e8f4df;
+}
+
+.type-altar {
+  background: #eee8f7;
+}
+
+.type-town {
+  background: #e2eef9;
+}
+
+.type-temple {
+  background: #e2f3f0;
+}
+
+.type-ancient-tomb {
+  background: #f7e7d9;
+}
+
+.type-square {
+  background: #f5e1e4;
+}
+
+.type-great-pyramid {
+  background: #23272c;
+  color: #f9f3d1;
+  border-color: #7e6a35;
+}
+
+.type-great-pyramid .bonus,
+.type-great-pyramid .coord {
+  color: #d9c88d;
+}
+
+.side-panel {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  position: sticky;
+  top: 94px;
+}
+
+.panel-section {
+  padding: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-section:last-child {
+  border-bottom: 0;
+}
+
+.section-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px;
+  background: #fbfcfc;
+}
+
+.stat strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.stat span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.alliance-form {
+  display: grid;
+  grid-template-columns: 1fr 48px auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.alliance-form input[type="color"] {
+  min-height: 36px;
+  padding: 2px;
+}
+
+.alliance-list,
+.legend-list,
+.summary-list {
+  display: grid;
+  gap: 7px;
+}
+
+.legend-row,
+.summary-row {
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 8px;
+  background: #fff;
+}
+
+.alliance-row {
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto auto;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 8px;
+  background: #fff;
+}
+
+.alliance-row input.row-label {
+  border: 0;
+  min-height: 24px;
+  padding: 2px 0;
+  background: transparent;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.row-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.row-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.details {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 7px 10px;
+  font-size: 13px;
+}
+
+.detail-grid dt {
+  color: var(--muted);
+  margin: 0;
+  font-weight: 800;
+}
+
+.detail-grid dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.details textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.file-input {
+  display: none;
+}
+
+@media (max-width: 1320px) {
+  .topbar,
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .top-actions {
+    justify-content: start;
+  }
+
+  .layout {
+    padding-top: 12px;
+  }
+
+  .side-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .field.search,
+  .field.tool,
+  .field.small {
+    grid-column: span 1;
+  }
+
+  .map-grid {
+    min-width: 760px;
+  }
+
+  .top-actions {
+    gap: 6px;
+  }
+
+  .button {
+    min-height: 34px;
+    font-size: 12px;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .top-actions,
+  .toolbar,
+  .panel-section:nth-child(n+3) {
+    display: none;
+  }
+
+  .topbar,
+  .layout {
+    display: block;
+    padding: 0;
+  }
+
+  .workspace,
+  .side-panel {
+    box-shadow: none;
+    border: 0;
+  }
+
+  .map-grid {
+    min-width: 0;
+    gap: 3px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>Season 3 Alliance Map Planner</h1>
+      <div class="meta">
+        <span>Source: Season_3_map_with_buffs_and_markers.xlsx</span>
+        <span>145 markers</span>
+        <span>13 x 13 map</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="button" type="button" data-export-plan>Export plan</button>
+      <button class="button" type="button" data-import-plan>Import plan</button>
+      <input class="file-input" type="file" accept="application/json" data-import-file>
+      <button class="button" type="button" data-print-plan>Print</button>
+      <button class="button warning" type="button" data-reset-plan>Reset</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="workspace" aria-label="Alliance map planner">
+      <div class="toolbar">
+        <div class="field tool">
+          <label for="selected-alliance">Active alliance</label>
+          <select id="selected-alliance" data-selected-alliance></select>
+        </div>
+        <div class="field search">
+          <label for="search">Search</label>
+          <input id="search" type="search" placeholder="R05C06, temple, food..." data-search>
+        </div>
+        <div class="field small">
+          <label for="alliance-filter">Alliance</label>
+          <select id="alliance-filter" data-alliance-filter></select>
+        </div>
+        <div class="field small">
+          <label for="type-filter">Building</label>
+          <select id="type-filter" data-type-filter>
+            <option value="">All buildings</option>
+            <option value="Trade post">Trade post</option>
+<option value="Village">Village</option>
+<option value="Altar">Altar</option>
+<option value="Town">Town</option>
+<option value="Temple">Temple</option>
+<option value="Ancient Tomb">Ancient Tomb</option>
+<option value="Square">Square</option>
+<option value="Great Pyramid">Great Pyramid</option>
+          </select>
+        </div>
+        <div class="field small">
+          <label for="level-filter">Level</label>
+          <select id="level-filter" data-level-filter>
+            <option value="">All levels</option>
+            <option value="1">Lv 1</option>
+<option value="2">Lv 2</option>
+<option value="3">Lv 3</option>
+<option value="4">Lv 4</option>
+<option value="5">Lv 5</option>
+<option value="6">Lv 6</option>
+<option value="7">Lv 7</option>
+          </select>
+        </div>
+      </div>
+      <div class="map-shell">
+        <div class="map-grid" data-map></div>
+      </div>
+    </section>
+
+    <aside class="side-panel" aria-label="Planner controls and summary">
+      <section class="panel-section">
+        <h2 class="section-title">Plan Summary</h2>
+        <div class="stats" data-stats></div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="section-title">Alliances</h2>
+        <div class="alliance-form">
+          <div class="field">
+            <label for="alliance-name">Name</label>
+            <input id="alliance-name" type="text" placeholder="Add alliance" data-alliance-name>
+          </div>
+          <div class="field">
+            <label for="alliance-color">Color</label>
+            <input id="alliance-color" type="color" value="#00736f" data-alliance-color>
+          </div>
+          <button class="button primary" type="button" data-add-alliance>Add</button>
+        </div>
+        <div class="alliance-list" data-alliance-list></div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="section-title">Selected Marker</h2>
+        <div data-selected-details></div>
+        <button class="button warning" type="button" data-clear-selection>Clear selected claim</button>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="section-title">Building Legend</h2>
+        <div class="legend-list" data-legend></div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="section-title">Source Note</h2>
+        <p class="note">Cross-checked against buffs map: 144/144 buildings match. R11C12 is labeled &#x27;T / Lv. 2&#x27; here but its three mirror cells (R3C2, R3C12, R11C2) are all &#x27;A / Lv. 2&#x27;. Likely a transcription typo; the map sheet keeps it as Altar Lv 2 to preserve the map&#x27;s 4-way symmetry.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+  <script>
+const SOURCE_DATA = {"title":"Season 3 Alliance Map Planner","sourceFile":"Season_3_map_with_buffs_and_markers.xlsx","sourceNote":"Cross-checked against buffs map: 144/144 buildings match. R11C12 is labeled 'T / Lv. 2' here but its three mirror cells (R3C2, R3C12, R11C2) are all 'A / Lv. 2'. Likely a transcription typo; the map sheet keeps it as Altar Lv 2 to preserve the map's 4-way symmetry.","rows":13,"cols":13,"markers":[{"id":1,"key":"R01C01","row":1,"col":1,"abbr":"TP","sourceAbbr":"TP","level":1,"rawLabel":"TP / Lv. 1","building":"Trade post","bonus":"","screenX":544,"screenY":79},{"id":2,"key":"R01C02","row":1,"col":2,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":581,"screenY":79},{"id":3,"key":"R01C03","row":1,"col":3,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":619,"screenY":79},{"id":4,"key":"R01C04","row":1,"col":4,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":656,"screenY":79},{"id":5,"key":"R01C05","row":1,"col":5,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":694,"screenY":79},{"id":6,"key":"R01C06","row":1,"col":6,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":731,"screenY":79},{"id":7,"key":"R01C08","row":1,"col":8,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":781,"screenY":79},{"id":8,"key":"R01C09","row":1,"col":9,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":819,"screenY":79},{"id":9,"key":"R01C10","row":1,"col":10,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":856,"screenY":79},{"id":10,"key":"R01C11","row":1,"col":11,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":894,"screenY":79},{"id":11,"key":"R01C12","row":1,"col":12,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":931,"screenY":79},{"id":12,"key":"R01C13","row":1,"col":13,"abbr":"TP","sourceAbbr":"TP","level":1,"rawLabel":"TP / Lv. 1","building":"Trade post","bonus":"","screenX":969,"screenY":79},{"id":13,"key":"R02C01","row":2,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":544,"screenY":116},{"id":14,"key":"R02C02","row":2,"col":2,"abbr":"TP","sourceAbbr":"TP","level":2,"rawLabel":"TP / Lv. 2","building":"Trade post","bonus":"","screenX":581,"screenY":116},{"id":15,"key":"R02C03","row":2,"col":3,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":619,"screenY":116},{"id":16,"key":"R02C04","row":2,"col":4,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":656,"screenY":116},{"id":17,"key":"R02C05","row":2,"col":5,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":694,"screenY":116},{"id":18,"key":"R02C06","row":2,"col":6,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":731,"screenY":116},{"id":19,"key":"R02C08","row":2,"col":8,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":781,"screenY":116},{"id":20,"key":"R02C09","row":2,"col":9,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":819,"screenY":116},{"id":21,"key":"R02C10","row":2,"col":10,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":856,"screenY":116},{"id":22,"key":"R02C11","row":2,"col":11,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":894,"screenY":116},{"id":23,"key":"R02C12","row":2,"col":12,"abbr":"TP","sourceAbbr":"TP","level":2,"rawLabel":"TP / Lv. 2","building":"Trade post","bonus":"","screenX":931,"screenY":116},{"id":24,"key":"R02C13","row":2,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":969,"screenY":116},{"id":25,"key":"R03C01","row":3,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":544,"screenY":154},{"id":26,"key":"R03C02","row":3,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":581,"screenY":154},{"id":27,"key":"R03C03","row":3,"col":3,"abbr":"TP","sourceAbbr":"TP","level":3,"rawLabel":"TP / Lv. 3","building":"Trade post","bonus":"","screenX":619,"screenY":154},{"id":28,"key":"R03C04","row":3,"col":4,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":656,"screenY":154},{"id":29,"key":"R03C05","row":3,"col":5,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":694,"screenY":154},{"id":30,"key":"R03C06","row":3,"col":6,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":731,"screenY":154},{"id":31,"key":"R03C08","row":3,"col":8,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":781,"screenY":154},{"id":32,"key":"R03C09","row":3,"col":9,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":819,"screenY":154},{"id":33,"key":"R03C10","row":3,"col":10,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":856,"screenY":154},{"id":34,"key":"R03C11","row":3,"col":11,"abbr":"TP","sourceAbbr":"TP","level":3,"rawLabel":"TP / Lv. 3","building":"Trade post","bonus":"","screenX":894,"screenY":154},{"id":35,"key":"R03C12","row":3,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":931,"screenY":154},{"id":36,"key":"R03C13","row":3,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":969,"screenY":154},{"id":37,"key":"R04C01","row":4,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":544,"screenY":191},{"id":38,"key":"R04C02","row":4,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":581,"screenY":191},{"id":39,"key":"R04C03","row":4,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":619,"screenY":191},{"id":40,"key":"R04C04","row":4,"col":4,"abbr":"TP","sourceAbbr":"TP","level":4,"rawLabel":"TP / Lv. 4","building":"Trade post","bonus":"","screenX":656,"screenY":191},{"id":41,"key":"R04C05","row":4,"col":5,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":694,"screenY":191},{"id":42,"key":"R04C06","row":4,"col":6,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":731,"screenY":191},{"id":43,"key":"R04C08","row":4,"col":8,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":781,"screenY":191},{"id":44,"key":"R04C09","row":4,"col":9,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":819,"screenY":191},{"id":45,"key":"R04C10","row":4,"col":10,"abbr":"TP","sourceAbbr":"TP","level":4,"rawLabel":"TP / Lv. 4","building":"Trade post","bonus":"","screenX":856,"screenY":191},{"id":46,"key":"R04C11","row":4,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":894,"screenY":191},{"id":47,"key":"R04C12","row":4,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":931,"screenY":191},{"id":48,"key":"R04C13","row":4,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":969,"screenY":191},{"id":49,"key":"R05C01","row":5,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":544,"screenY":229},{"id":50,"key":"R05C02","row":5,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":581,"screenY":229},{"id":51,"key":"R05C03","row":5,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":619,"screenY":229},{"id":52,"key":"R05C04","row":5,"col":4,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":656,"screenY":229},{"id":53,"key":"R05C05","row":5,"col":5,"abbr":"TP","sourceAbbr":"TP","level":5,"rawLabel":"TP / Lv. 5","building":"Trade post","bonus":"","screenX":694,"screenY":229},{"id":54,"key":"R05C06","row":5,"col":6,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Food","screenX":731,"screenY":229},{"id":55,"key":"R05C08","row":5,"col":8,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Food","screenX":781,"screenY":229},{"id":56,"key":"R05C09","row":5,"col":9,"abbr":"TP","sourceAbbr":"TP","level":5,"rawLabel":"TP / Lv. 5","building":"Trade post","bonus":"","screenX":819,"screenY":229},{"id":57,"key":"R05C10","row":5,"col":10,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":856,"screenY":229},{"id":58,"key":"R05C11","row":5,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":894,"screenY":229},{"id":59,"key":"R05C12","row":5,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":931,"screenY":229},{"id":60,"key":"R05C13","row":5,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":969,"screenY":229},{"id":61,"key":"R06C01","row":6,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":544,"screenY":266},{"id":62,"key":"R06C02","row":6,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":581,"screenY":266},{"id":63,"key":"R06C03","row":6,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":619,"screenY":266},{"id":64,"key":"R06C04","row":6,"col":4,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":656,"screenY":266},{"id":65,"key":"R06C05","row":6,"col":5,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Iron","screenX":694,"screenY":266},{"id":66,"key":"R06C06","row":6,"col":6,"abbr":"SJ","sourceAbbr":"SJ","level":6,"rawLabel":"SJ / Lv. 6","building":"Square","bonus":"20% Construction","screenX":731,"screenY":266},{"id":67,"key":"R06C08","row":6,"col":8,"abbr":"SJ","sourceAbbr":"SJ","level":6,"rawLabel":"SJ / Lv. 6","building":"Square","bonus":"10% Healing","screenX":781,"screenY":266},{"id":68,"key":"R06C09","row":6,"col":9,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Iron","screenX":819,"screenY":266},{"id":69,"key":"R06C10","row":6,"col":10,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":856,"screenY":266},{"id":70,"key":"R06C11","row":6,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":894,"screenY":266},{"id":71,"key":"R06C12","row":6,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":931,"screenY":266},{"id":72,"key":"R06C13","row":6,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":969,"screenY":266},{"id":73,"key":"R07C07","row":7,"col":7,"abbr":"GP","sourceAbbr":"Great Pyramid","level":7,"rawLabel":"Great Pyramid / Lv. 7","building":"Great Pyramid","bonus":"10% March","screenX":756,"screenY":291},{"id":74,"key":"R08C01","row":8,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":544,"screenY":316},{"id":75,"key":"R08C02","row":8,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":581,"screenY":316},{"id":76,"key":"R08C03","row":8,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":619,"screenY":316},{"id":77,"key":"R08C04","row":8,"col":4,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":656,"screenY":316},{"id":78,"key":"R08C05","row":8,"col":5,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Food","screenX":694,"screenY":316},{"id":79,"key":"R08C06","row":8,"col":6,"abbr":"SJ","sourceAbbr":"SJ","level":6,"rawLabel":"SJ / Lv. 6","building":"Square","bonus":"20% Research","screenX":731,"screenY":316},{"id":80,"key":"R08C08","row":8,"col":8,"abbr":"SJ","sourceAbbr":"SJ","level":6,"rawLabel":"SJ / Lv. 6","building":"Square","bonus":"5% Training","screenX":781,"screenY":316},{"id":81,"key":"R08C09","row":8,"col":9,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Food","screenX":819,"screenY":316},{"id":82,"key":"R08C10","row":8,"col":10,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":856,"screenY":316},{"id":83,"key":"R08C11","row":8,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":894,"screenY":316},{"id":84,"key":"R08C12","row":8,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":931,"screenY":316},{"id":85,"key":"R08C13","row":8,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":969,"screenY":316},{"id":86,"key":"R09C01","row":9,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":544,"screenY":354},{"id":87,"key":"R09C02","row":9,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":581,"screenY":354},{"id":88,"key":"R09C03","row":9,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":619,"screenY":354},{"id":89,"key":"R09C04","row":9,"col":4,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":656,"screenY":354},{"id":90,"key":"R09C05","row":9,"col":5,"abbr":"TP","sourceAbbr":"TP","level":5,"rawLabel":"TP / Lv. 5","building":"Trade post","bonus":"","screenX":694,"screenY":354},{"id":91,"key":"R09C06","row":9,"col":6,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Iron","screenX":731,"screenY":354},{"id":92,"key":"R09C08","row":9,"col":8,"abbr":"AT","sourceAbbr":"AT","level":5,"rawLabel":"AT / Lv. 5","building":"Ancient Tomb","bonus":"25% Iron","screenX":781,"screenY":354},{"id":93,"key":"R09C09","row":9,"col":9,"abbr":"TP","sourceAbbr":"TP","level":5,"rawLabel":"TP / Lv. 5","building":"Trade post","bonus":"","screenX":819,"screenY":354},{"id":94,"key":"R09C10","row":9,"col":10,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":856,"screenY":354},{"id":95,"key":"R09C11","row":9,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":894,"screenY":354},{"id":96,"key":"R09C12","row":9,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":931,"screenY":354},{"id":97,"key":"R09C13","row":9,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":969,"screenY":354},{"id":98,"key":"R10C01","row":10,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":544,"screenY":391},{"id":99,"key":"R10C02","row":10,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":581,"screenY":391},{"id":100,"key":"R10C03","row":10,"col":3,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":619,"screenY":391},{"id":101,"key":"R10C04","row":10,"col":4,"abbr":"TP","sourceAbbr":"TP","level":4,"rawLabel":"TP / Lv. 4","building":"Trade post","bonus":"","screenX":656,"screenY":391},{"id":102,"key":"R10C05","row":10,"col":5,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":694,"screenY":391},{"id":103,"key":"R10C06","row":10,"col":6,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":731,"screenY":391},{"id":104,"key":"R10C08","row":10,"col":8,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Coin","screenX":781,"screenY":391},{"id":105,"key":"R10C09","row":10,"col":9,"abbr":"TS","sourceAbbr":"TS","level":4,"rawLabel":"TS / Lv. 4","building":"Temple","bonus":"15% Gathering Speed","screenX":819,"screenY":391},{"id":106,"key":"R10C10","row":10,"col":10,"abbr":"TP","sourceAbbr":"TP","level":4,"rawLabel":"TP / Lv. 4","building":"Trade post","bonus":"","screenX":856,"screenY":391},{"id":107,"key":"R10C11","row":10,"col":11,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":894,"screenY":391},{"id":108,"key":"R10C12","row":10,"col":12,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":931,"screenY":391},{"id":109,"key":"R10C13","row":10,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":969,"screenY":391},{"id":110,"key":"R11C01","row":11,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":544,"screenY":429},{"id":111,"key":"R11C02","row":11,"col":2,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":581,"screenY":429},{"id":112,"key":"R11C03","row":11,"col":3,"abbr":"TP","sourceAbbr":"TP","level":3,"rawLabel":"TP / Lv. 3","building":"Trade post","bonus":"","screenX":619,"screenY":429},{"id":113,"key":"R11C04","row":11,"col":4,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":656,"screenY":429},{"id":114,"key":"R11C05","row":11,"col":5,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":694,"screenY":429},{"id":115,"key":"R11C06","row":11,"col":6,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":731,"screenY":429},{"id":116,"key":"R11C08","row":11,"col":8,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":781,"screenY":429},{"id":117,"key":"R11C09","row":11,"col":9,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Food","screenX":819,"screenY":429},{"id":118,"key":"R11C10","row":11,"col":10,"abbr":"T","sourceAbbr":"T","level":3,"rawLabel":"T / Lv. 3","building":"Town","bonus":"15% Iron","screenX":856,"screenY":429},{"id":119,"key":"R11C11","row":11,"col":11,"abbr":"TP","sourceAbbr":"TP","level":3,"rawLabel":"TP / Lv. 3","building":"Trade post","bonus":"","screenX":894,"screenY":429},{"id":120,"key":"R11C12","row":11,"col":12,"abbr":"A","sourceAbbr":"T","level":2,"rawLabel":"T / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":931,"screenY":429},{"id":121,"key":"R11C13","row":11,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":969,"screenY":429},{"id":122,"key":"R12C01","row":12,"col":1,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":544,"screenY":466},{"id":123,"key":"R12C02","row":12,"col":2,"abbr":"TP","sourceAbbr":"TP","level":2,"rawLabel":"TP / Lv. 2","building":"Trade post","bonus":"","screenX":581,"screenY":466},{"id":124,"key":"R12C03","row":12,"col":3,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":619,"screenY":466},{"id":125,"key":"R12C04","row":12,"col":4,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":656,"screenY":466},{"id":126,"key":"R12C05","row":12,"col":5,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":694,"screenY":466},{"id":127,"key":"R12C06","row":12,"col":6,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":731,"screenY":466},{"id":128,"key":"R12C08","row":12,"col":8,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":781,"screenY":466},{"id":129,"key":"R12C09","row":12,"col":9,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":819,"screenY":466},{"id":130,"key":"R12C10","row":12,"col":10,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Coin","screenX":856,"screenY":466},{"id":131,"key":"R12C11","row":12,"col":11,"abbr":"A","sourceAbbr":"A","level":2,"rawLabel":"A / Lv. 2","building":"Altar","bonus":"7.5% Gathering Speed","screenX":894,"screenY":466},{"id":132,"key":"R12C12","row":12,"col":12,"abbr":"TP","sourceAbbr":"TP","level":2,"rawLabel":"TP / Lv. 2","building":"Trade post","bonus":"","screenX":931,"screenY":466},{"id":133,"key":"R12C13","row":12,"col":13,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":969,"screenY":466},{"id":134,"key":"R13C01","row":13,"col":1,"abbr":"TP","sourceAbbr":"TP","level":1,"rawLabel":"TP / Lv. 1","building":"Trade post","bonus":"","screenX":544,"screenY":504},{"id":135,"key":"R13C02","row":13,"col":2,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":581,"screenY":504},{"id":136,"key":"R13C03","row":13,"col":3,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":619,"screenY":504},{"id":137,"key":"R13C04","row":13,"col":4,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":656,"screenY":504},{"id":138,"key":"R13C05","row":13,"col":5,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":694,"screenY":504},{"id":139,"key":"R13C06","row":13,"col":6,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":731,"screenY":504},{"id":140,"key":"R13C08","row":13,"col":8,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":781,"screenY":504},{"id":141,"key":"R13C09","row":13,"col":9,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":819,"screenY":504},{"id":142,"key":"R13C10","row":13,"col":10,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":856,"screenY":504},{"id":143,"key":"R13C11","row":13,"col":11,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Food","screenX":894,"screenY":504},{"id":144,"key":"R13C12","row":13,"col":12,"abbr":"V","sourceAbbr":"V","level":1,"rawLabel":"V / Lv. 1","building":"Village","bonus":"7.5% Iron","screenX":931,"screenY":504},{"id":145,"key":"R13C13","row":13,"col":13,"abbr":"TP","sourceAbbr":"TP","level":1,"rawLabel":"TP / Lv. 1","building":"Trade post","bonus":"","screenX":969,"screenY":504}],"typeCounts":[{"building":"Trade post","count":20},{"building":"Village","count":40},{"building":"Altar","count":32},{"building":"Town","count":24},{"building":"Temple","count":16},{"building":"Ancient Tomb","count":8},{"building":"Square","count":4},{"building":"Great Pyramid","count":1}]};
+const STORAGE_KEY = "season3-alliance-map-planner-v1";
+const DEFAULT_ALLIANCES = [
+  { id: "a1", name: "Alliance 1", color: "#00736f" },
+  { id: "a2", name: "Alliance 2", color: "#b1812d" },
+  { id: "a3", name: "Alliance 3", color: "#4157a8" },
+  { id: "a4", name: "Alliance 4", color: "#b33a2f" }
+];
+
+let state = loadState();
+let selectedKey = null;
+
+const els = {};
+
+document.addEventListener("DOMContentLoaded", () => {
+  bindElements();
+  renderAllianceSelects();
+  renderMap();
+  renderSidePanel();
+  bindEvents();
+});
+
+function bindElements() {
+  Object.assign(els, {
+    map: document.querySelector("[data-map]"),
+    selectedAlliance: document.querySelector("[data-selected-alliance]"),
+    allianceFilter: document.querySelector("[data-alliance-filter]"),
+    typeFilter: document.querySelector("[data-type-filter]"),
+    levelFilter: document.querySelector("[data-level-filter]"),
+    search: document.querySelector("[data-search]"),
+    allianceName: document.querySelector("[data-alliance-name]"),
+    allianceColor: document.querySelector("[data-alliance-color]"),
+    addAlliance: document.querySelector("[data-add-alliance]"),
+    allianceList: document.querySelector("[data-alliance-list]"),
+    legend: document.querySelector("[data-legend]"),
+    stats: document.querySelector("[data-stats]"),
+    selectedDetails: document.querySelector("[data-selected-details]"),
+    clearSelection: document.querySelector("[data-clear-selection]"),
+    exportPlan: document.querySelector("[data-export-plan]"),
+    importPlan: document.querySelector("[data-import-plan]"),
+    importFile: document.querySelector("[data-import-file]"),
+    resetPlan: document.querySelector("[data-reset-plan]"),
+    printPlan: document.querySelector("[data-print-plan]"),
+  });
+}
+
+function bindEvents() {
+  els.selectedAlliance.addEventListener("change", () => {
+    state.selectedAllianceId = els.selectedAlliance.value;
+    saveState();
+    renderMap();
+    renderSidePanel();
+  });
+
+  [els.allianceFilter, els.typeFilter, els.levelFilter].forEach((el) => {
+    el.addEventListener("change", () => renderMap());
+  });
+
+  els.search.addEventListener("input", () => renderMap());
+
+  els.addAlliance.addEventListener("click", () => {
+    const name = els.allianceName.value.trim();
+    if (!name) return;
+    const id = "a" + Date.now().toString(36);
+    state.alliances.push({ id, name, color: els.allianceColor.value });
+    state.selectedAllianceId = id;
+    els.allianceName.value = "";
+    saveState();
+    renderAllianceSelects();
+    renderMap();
+    renderSidePanel();
+  });
+
+  els.clearSelection.addEventListener("click", () => {
+    if (!selectedKey) return;
+    delete state.claims[selectedKey];
+    saveState();
+    renderMap();
+    renderSidePanel();
+  });
+
+  els.exportPlan.addEventListener("click", exportPlan);
+  els.importPlan.addEventListener("click", () => els.importFile.click());
+  els.importFile.addEventListener("change", importPlan);
+  els.resetPlan.addEventListener("click", resetPlan);
+  els.printPlan.addEventListener("click", () => window.print());
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && Array.isArray(saved.alliances) && saved.claims) {
+      return {
+        alliances: saved.alliances,
+        claims: saved.claims,
+        selectedAllianceId: saved.selectedAllianceId || saved.alliances[0]?.id || DEFAULT_ALLIANCES[0].id
+      };
+    }
+  } catch (error) {
+    console.warn("Could not load saved plan", error);
+  }
+  return {
+    alliances: DEFAULT_ALLIANCES.map((item) => ({ ...item })),
+    claims: {},
+    selectedAllianceId: DEFAULT_ALLIANCES[0].id
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function markerByKey(key) {
+  return SOURCE_DATA.markers.find((marker) => marker.key === key);
+}
+
+function allianceById(id) {
+  return state.alliances.find((alliance) => alliance.id === id);
+}
+
+function claimFor(key) {
+  return state.claims[key] || null;
+}
+
+function setClaim(key, allianceId) {
+  if (!allianceId) return;
+  const existing = state.claims[key] || {};
+  if (existing.allianceId === allianceId) {
+    delete state.claims[key];
+  } else {
+    state.claims[key] = {
+      allianceId,
+      note: existing.note || ""
+    };
+  }
+  selectedKey = key;
+  saveState();
+  renderMap();
+  renderSidePanel();
+}
+
+function renderAllianceSelects() {
+  const selectedOptions = state.alliances.map((alliance) => optionHtml(alliance.id, alliance.name)).join("");
+  els.selectedAlliance.innerHTML = selectedOptions;
+  els.selectedAlliance.value = state.selectedAllianceId;
+
+  const filterOptions = ['<option value="">All alliances</option>', '<option value="unassigned">Unassigned</option>']
+    .concat(state.alliances.map((alliance) => optionHtml(alliance.id, alliance.name)))
+    .join("");
+  els.allianceFilter.innerHTML = filterOptions;
+}
+
+function optionHtml(value, label) {
+  return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
+}
+
+function renderMap() {
+  const markerMap = new Map(SOURCE_DATA.markers.map((marker) => [marker.key, marker]));
+  const htmlParts = [];
+  for (let row = 1; row <= SOURCE_DATA.rows; row += 1) {
+    for (let col = 1; col <= SOURCE_DATA.cols; col += 1) {
+      const key = `R${String(row).padStart(2, "0")}C${String(col).padStart(2, "0")}`;
+      const marker = markerMap.get(key);
+      htmlParts.push(marker ? renderTile(marker) : renderEmptyTile(row, col));
+    }
+  }
+  els.map.innerHTML = htmlParts.join("");
+  els.map.querySelectorAll(".tile[data-key]").forEach((tile) => {
+    tile.addEventListener("click", () => setClaim(tile.dataset.key, state.selectedAllianceId));
+    tile.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      selectedKey = tile.dataset.key;
+      renderMap();
+      renderSidePanel();
+    });
+  });
+}
+
+function renderTile(marker) {
+  const claim = claimFor(marker.key);
+  const alliance = claim ? allianceById(claim.allianceId) : null;
+  const selectedClass = selectedKey === marker.key ? " selected" : "";
+  const assignedClass = alliance ? " assigned" : "";
+  const noteClass = claim?.note ? " has-note" : "";
+  const hiddenClass = passesFilters(marker, alliance) ? "" : " hidden";
+  const typeClass = "type-" + slugify(marker.building);
+  const claimColor = alliance ? alliance.color : "#ffffff";
+  const sourceMismatch = marker.sourceAbbr !== marker.abbr && marker.sourceAbbr !== "Great Pyramid";
+  const mismatchTitle = sourceMismatch ? ` Source marker says ${marker.rawLabel}.` : "";
+  const title = `${marker.key}: ${marker.building} Lv. ${marker.level} ${marker.bonus}.${mismatchTitle}`;
+  return `
+    <button class="tile ${typeClass}${selectedClass}${assignedClass}${noteClass}${hiddenClass}" data-key="${escapeHtml(marker.key)}" style="--claim-color:${escapeHtml(claimColor)}" title="${escapeHtml(title)}">
+      <span class="tile-top">
+        <span class="coord">${escapeHtml(marker.key)}</span>
+        <span class="marker-pill">${escapeHtml(marker.abbr)} L${escapeHtml(marker.level)}</span>
+      </span>
+      <span class="tile-main">
+        <span class="building">${escapeHtml(marker.building)}</span>
+        <span class="bonus">${escapeHtml(marker.bonus || "Control point")}</span>
+      </span>
+      <span class="tile-bottom">
+        <span class="claim">${alliance ? escapeHtml(alliance.name) : "Unassigned"}</span>
+        <span class="note-dot" aria-label="Has note"></span>
+      </span>
+    </button>
+  `;
+}
+
+function renderEmptyTile(row, col) {
+  const key = `R${String(row).padStart(2, "0")}C${String(col).padStart(2, "0")}`;
+  const label = row === 7 || col === 7 ? "Center route" : "No marker";
+  return `
+    <div class="tile empty" title="${escapeHtml(key)} ${escapeHtml(label)}">
+      <span class="tile-top"><span class="coord">${escapeHtml(key)}</span></span>
+      <span class="tile-main"><span class="bonus">${escapeHtml(label)}</span></span>
+      <span class="tile-bottom"></span>
+    </div>
+  `;
+}
+
+function passesFilters(marker, alliance) {
+  const allianceFilter = els.allianceFilter.value;
+  const typeFilter = els.typeFilter.value;
+  const levelFilter = els.levelFilter.value;
+  const query = els.search.value.trim().toLowerCase();
+  if (allianceFilter === "unassigned" && alliance) return false;
+  if (allianceFilter && allianceFilter !== "unassigned" && alliance?.id !== allianceFilter) return false;
+  if (typeFilter && marker.building !== typeFilter) return false;
+  if (levelFilter && String(marker.level) !== levelFilter) return false;
+  if (query) {
+    const haystack = [marker.key, marker.abbr, marker.sourceAbbr, marker.building, marker.bonus, marker.rawLabel, alliance?.name || ""].join(" ").toLowerCase();
+    if (!haystack.includes(query)) return false;
+  }
+  return true;
+}
+
+function renderSidePanel() {
+  renderStats();
+  renderAllianceList();
+  renderLegend();
+  renderDetails();
+}
+
+function renderStats() {
+  const total = SOURCE_DATA.markers.length;
+  const assigned = Object.keys(state.claims).filter((key) => state.claims[key]?.allianceId).length;
+  const highValue = SOURCE_DATA.markers.filter((marker) => marker.level >= 5 && state.claims[marker.key]?.allianceId).length;
+  els.stats.innerHTML = `
+    <div class="stat"><strong>${assigned}</strong><span>Assigned</span></div>
+    <div class="stat"><strong>${total - assigned}</strong><span>Open</span></div>
+    <div class="stat"><strong>${highValue}</strong><span>Lv 5+</span></div>
+  `;
+}
+
+function renderAllianceList() {
+  els.allianceList.innerHTML = state.alliances.map((alliance) => {
+    const count = Object.values(state.claims).filter((claim) => claim.allianceId === alliance.id).length;
+    return `
+      <div class="alliance-row" style="--swatch:${escapeHtml(alliance.color)}">
+        <span class="swatch"></span>
+        <input class="row-label" value="${escapeHtml(alliance.name)}" data-rename="${escapeHtml(alliance.id)}" aria-label="Alliance name">
+        <span class="row-count">${count}</span>
+        <button class="button icon" data-remove-alliance="${escapeHtml(alliance.id)}" title="Remove alliance">x</button>
+      </div>
+    `;
+  }).join("");
+
+  els.allianceList.querySelectorAll("[data-rename]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const alliance = allianceById(input.dataset.rename);
+      if (!alliance) return;
+      alliance.name = input.value.trim() || alliance.name;
+      saveState();
+      renderAllianceSelects();
+      renderMap();
+      renderSidePanel();
+    });
+  });
+
+  els.allianceList.querySelectorAll("[data-remove-alliance]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.removeAlliance;
+      if (state.alliances.length <= 1) return;
+      state.alliances = state.alliances.filter((alliance) => alliance.id !== id);
+      Object.keys(state.claims).forEach((key) => {
+        if (state.claims[key].allianceId === id) delete state.claims[key];
+      });
+      state.selectedAllianceId = state.alliances[0].id;
+      saveState();
+      renderAllianceSelects();
+      renderMap();
+      renderSidePanel();
+    });
+  });
+}
+
+function renderLegend() {
+  const colorMap = {
+    "Trade post": "#d6be67",
+    "Village": "#8dbb61",
+    "Altar": "#aa8bc9",
+    "Town": "#74a4d3",
+    "Temple": "#6dbfb4",
+    "Ancient Tomb": "#d49158",
+    "Square": "#c96c7c",
+    "Great Pyramid": "#23272c"
+  };
+  els.legend.innerHTML = SOURCE_DATA.typeCounts.map((item) => `
+    <div class="legend-row" style="--swatch:${colorMap[item.building] || "#9aa4ad"}">
+      <span class="swatch"></span>
+      <span class="row-label">${escapeHtml(item.building)}</span>
+      <span class="row-count">${item.count}</span>
+    </div>
+  `).join("");
+}
+
+function renderDetails() {
+  const marker = selectedKey ? markerByKey(selectedKey) : null;
+  if (!marker) {
+    els.selectedDetails.innerHTML = `<p class="note">Left-click a marker to assign the active alliance. Right-click a marker to inspect it without changing ownership.</p>`;
+    return;
+  }
+  const claim = claimFor(marker.key) || {};
+  const alliance = claim.allianceId ? allianceById(claim.allianceId) : null;
+  const sourceText = marker.sourceAbbr !== marker.abbr ? `${marker.rawLabel} from marker source` : marker.rawLabel;
+  els.selectedDetails.innerHTML = `
+    <div class="details">
+      <dl class="detail-grid">
+        <dt>Position</dt><dd>${escapeHtml(marker.key)}</dd>
+        <dt>Building</dt><dd>${escapeHtml(marker.building)} Lv. ${escapeHtml(marker.level)}</dd>
+        <dt>Bonus</dt><dd>${escapeHtml(marker.bonus || "Control point")}</dd>
+        <dt>Assigned</dt><dd>${alliance ? escapeHtml(alliance.name) : "Unassigned"}</dd>
+        <dt>Source</dt><dd>${escapeHtml(sourceText)}</dd>
+      </dl>
+      <div class="field">
+        <label for="cell-note">Notes</label>
+        <textarea id="cell-note" data-note>${escapeHtml(claim.note || "")}</textarea>
+      </div>
+    </div>
+  `;
+  els.selectedDetails.querySelector("[data-note]").addEventListener("input", (event) => {
+    state.claims[marker.key] = {
+      allianceId: claim.allianceId || "",
+      note: event.target.value
+    };
+    if (!state.claims[marker.key].allianceId && !state.claims[marker.key].note.trim()) {
+      delete state.claims[marker.key];
+    }
+    saveState();
+    renderMap();
+  });
+}
+
+function exportPlan() {
+  const exportData = {
+    app: SOURCE_DATA.title,
+    sourceFile: SOURCE_DATA.sourceFile,
+    exportedAt: new Date().toISOString(),
+    alliances: state.alliances,
+    claims: state.claims
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "season-3-alliance-plan.json";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function importPlan(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (!Array.isArray(imported.alliances) || !imported.claims) throw new Error("Invalid plan file");
+      state = {
+        alliances: imported.alliances,
+        claims: imported.claims,
+        selectedAllianceId: imported.alliances[0]?.id || DEFAULT_ALLIANCES[0].id
+      };
+      selectedKey = null;
+      saveState();
+      renderAllianceSelects();
+      renderMap();
+      renderSidePanel();
+    } catch (error) {
+      alert("That file does not look like a planner export.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetPlan() {
+  const ok = confirm("Clear all alliance claims and notes?");
+  if (!ok) return;
+  state.claims = {};
+  selectedKey = null;
+  saveState();
+  renderMap();
+  renderSidePanel();
+}
+
+function slugify(value) {
+  return String(value || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+</script>
+</body>
+</html>
