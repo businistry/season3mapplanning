@@ -1,0 +1,20 @@
+{
+  "name": "season3mapplanning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Season 3 alliance map planner with Discord Activity-ready live sync.",
+  "scripts": {
+    "build": "node scripts/build-discord-client.js",
+    "dev": "npm run build && node server.js",
+    "start": "npm run build && node server.js"
+  },
+  "dependencies": {
+    "@discord/embedded-app-sdk": "^2.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

@@ -40,8 +40,35 @@ body {
 }
 .header-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+.sync-status {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.sync-status.live {
+  background: #e2f0d9;
+  border-color: #70ad47;
+  color: #1f4e1f;
+}
+.sync-status.connecting {
+  background: #fff2cc;
+  border-color: #ffc000;
+  color: #5b4500;
+}
+.sync-status.offline {
+  background: #f8f8f8;
+  border-color: #d0d0d0;
+  color: #333;
 }
 button,
 input,
@@ -283,11 +310,15 @@ button {
   }
 }
 </style>
+  <script src="activity-config.js"></script>
+  <script type="module" src="discord-activity.bundle.js"></script>
 </head>
 <body>
   <header class="app-header">
     <h1>Season 3 Map Planner</h1>
     <div class="header-actions">
+      <span class="sync-status offline" data-discord-status>Web</span>
+      <span class="sync-status offline" data-sync-status>Local only</span>
       <button class="xl-button" data-export>Export plan</button>
       <button class="xl-button" data-import>Import plan</button>
       <input class="file-input" type="file" accept="application/json" data-import-file>
@@ -329,27 +360,145 @@ button {
   <script>
 const MARKERS = [{"key":"R01C01","gridRow":1,"gridCol":1,"level":1,"rawLabel":"TP / Lv. 1","levelCell":"E4","buildingCell":"E5"},{"key":"R01C02","gridRow":1,"gridCol":2,"level":1,"rawLabel":"V / Lv. 1","levelCell":"H4","buildingCell":"H5"},{"key":"R01C03","gridRow":1,"gridCol":3,"level":1,"rawLabel":"V / Lv. 1","levelCell":"K4","buildingCell":"K5"},{"key":"R01C04","gridRow":1,"gridCol":4,"level":1,"rawLabel":"V / Lv. 1","levelCell":"N4","buildingCell":"N5"},{"key":"R01C05","gridRow":1,"gridCol":5,"level":1,"rawLabel":"V / Lv. 1","levelCell":"Q4","buildingCell":"Q5"},{"key":"R01C06","gridRow":1,"gridCol":6,"level":1,"rawLabel":"V / Lv. 1","levelCell":"T4","buildingCell":"T5"},{"key":"R01C08","gridRow":1,"gridCol":8,"level":1,"rawLabel":"V / Lv. 1","levelCell":"X4","buildingCell":"X5"},{"key":"R01C09","gridRow":1,"gridCol":9,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AA4","buildingCell":"AA5"},{"key":"R01C10","gridRow":1,"gridCol":10,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AD4","buildingCell":"AD5"},{"key":"R01C11","gridRow":1,"gridCol":11,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AG4","buildingCell":"AG5"},{"key":"R01C12","gridRow":1,"gridCol":12,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AJ4","buildingCell":"AJ5"},{"key":"R01C13","gridRow":1,"gridCol":13,"level":1,"rawLabel":"TP / Lv. 1","levelCell":"AM4","buildingCell":"AM5"},{"key":"R02C01","gridRow":2,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E7","buildingCell":"E8"},{"key":"R02C02","gridRow":2,"gridCol":2,"level":2,"rawLabel":"TP / Lv. 2","levelCell":"H7","buildingCell":"H8"},{"key":"R02C03","gridRow":2,"gridCol":3,"level":2,"rawLabel":"A / Lv. 2","levelCell":"K7","buildingCell":"K8"},{"key":"R02C04","gridRow":2,"gridCol":4,"level":2,"rawLabel":"A / Lv. 2","levelCell":"N7","buildingCell":"N8"},{"key":"R02C05","gridRow":2,"gridCol":5,"level":2,"rawLabel":"A / Lv. 2","levelCell":"Q7","buildingCell":"Q8"},{"key":"R02C06","gridRow":2,"gridCol":6,"level":2,"rawLabel":"A / Lv. 2","levelCell":"T7","buildingCell":"T8"},{"key":"R02C08","gridRow":2,"gridCol":8,"level":2,"rawLabel":"A / Lv. 2","levelCell":"X7","buildingCell":"X8"},{"key":"R02C09","gridRow":2,"gridCol":9,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AA7","buildingCell":"AA8"},{"key":"R02C10","gridRow":2,"gridCol":10,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AD7","buildingCell":"AD8"},{"key":"R02C11","gridRow":2,"gridCol":11,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AG7","buildingCell":"AG8"},{"key":"R02C12","gridRow":2,"gridCol":12,"level":2,"rawLabel":"TP / Lv. 2","levelCell":"AJ7","buildingCell":"AJ8"},{"key":"R02C13","gridRow":2,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM7","buildingCell":"AM8"},{"key":"R03C01","gridRow":3,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E10","buildingCell":"E11"},{"key":"R03C02","gridRow":3,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H10","buildingCell":"H11"},{"key":"R03C03","gridRow":3,"gridCol":3,"level":3,"rawLabel":"TP / Lv. 3","levelCell":"K10","buildingCell":"K11"},{"key":"R03C04","gridRow":3,"gridCol":4,"level":3,"rawLabel":"T / Lv. 3","levelCell":"N10","buildingCell":"N11"},{"key":"R03C05","gridRow":3,"gridCol":5,"level":3,"rawLabel":"T / Lv. 3","levelCell":"Q10","buildingCell":"Q11"},{"key":"R03C06","gridRow":3,"gridCol":6,"level":3,"rawLabel":"T / Lv. 3","levelCell":"T10","buildingCell":"T11"},{"key":"R03C08","gridRow":3,"gridCol":8,"level":3,"rawLabel":"T / Lv. 3","levelCell":"X10","buildingCell":"X11"},{"key":"R03C09","gridRow":3,"gridCol":9,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AA10","buildingCell":"AA11"},{"key":"R03C10","gridRow":3,"gridCol":10,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AD10","buildingCell":"AD11"},{"key":"R03C11","gridRow":3,"gridCol":11,"level":3,"rawLabel":"TP / Lv. 3","levelCell":"AG10","buildingCell":"AG11"},{"key":"R03C12","gridRow":3,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ10","buildingCell":"AJ11"},{"key":"R03C13","gridRow":3,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM10","buildingCell":"AM11"},{"key":"R04C01","gridRow":4,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E13","buildingCell":"E14"},{"key":"R04C02","gridRow":4,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H13","buildingCell":"H14"},{"key":"R04C03","gridRow":4,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K13","buildingCell":"K14"},{"key":"R04C04","gridRow":4,"gridCol":4,"level":4,"rawLabel":"TP / Lv. 4","levelCell":"N13","buildingCell":"N14"},{"key":"R04C05","gridRow":4,"gridCol":5,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"Q13","buildingCell":"Q14"},{"key":"R04C06","gridRow":4,"gridCol":6,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"T13","buildingCell":"T14"},{"key":"R04C08","gridRow":4,"gridCol":8,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"X13","buildingCell":"X14"},{"key":"R04C09","gridRow":4,"gridCol":9,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AA13","buildingCell":"AA14"},{"key":"R04C10","gridRow":4,"gridCol":10,"level":4,"rawLabel":"TP / Lv. 4","levelCell":"AD13","buildingCell":"AD14"},{"key":"R04C11","gridRow":4,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG13","buildingCell":"AG14"},{"key":"R04C12","gridRow":4,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ13","buildingCell":"AJ14"},{"key":"R04C13","gridRow":4,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM13","buildingCell":"AM14"},{"key":"R05C01","gridRow":5,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E16","buildingCell":"E17"},{"key":"R05C02","gridRow":5,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H16","buildingCell":"H17"},{"key":"R05C03","gridRow":5,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K16","buildingCell":"K17"},{"key":"R05C04","gridRow":5,"gridCol":4,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"N16","buildingCell":"N17"},{"key":"R05C05","gridRow":5,"gridCol":5,"level":5,"rawLabel":"TP / Lv. 5","levelCell":"Q16","buildingCell":"Q17"},{"key":"R05C06","gridRow":5,"gridCol":6,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"T16","buildingCell":"T17"},{"key":"R05C08","gridRow":5,"gridCol":8,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"X16","buildingCell":"X17"},{"key":"R05C09","gridRow":5,"gridCol":9,"level":5,"rawLabel":"TP / Lv. 5","levelCell":"AA16","buildingCell":"AA17"},{"key":"R05C10","gridRow":5,"gridCol":10,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AD16","buildingCell":"AD17"},{"key":"R05C11","gridRow":5,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG16","buildingCell":"AG17"},{"key":"R05C12","gridRow":5,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ16","buildingCell":"AJ17"},{"key":"R05C13","gridRow":5,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM16","buildingCell":"AM17"},{"key":"R06C01","gridRow":6,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E19","buildingCell":"E20"},{"key":"R06C02","gridRow":6,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H19","buildingCell":"H20"},{"key":"R06C03","gridRow":6,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K19","buildingCell":"K20"},{"key":"R06C04","gridRow":6,"gridCol":4,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"N19","buildingCell":"N20"},{"key":"R06C05","gridRow":6,"gridCol":5,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"Q19","buildingCell":"Q20"},{"key":"R06C06","gridRow":6,"gridCol":6,"level":6,"rawLabel":"SJ / Lv. 6","levelCell":"T19","buildingCell":"T20"},{"key":"R06C08","gridRow":6,"gridCol":8,"level":6,"rawLabel":"SJ / Lv. 6","levelCell":"X19","buildingCell":"X20"},{"key":"R06C09","gridRow":6,"gridCol":9,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"AA19","buildingCell":"AA20"},{"key":"R06C10","gridRow":6,"gridCol":10,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AD19","buildingCell":"AD20"},{"key":"R06C11","gridRow":6,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG19","buildingCell":"AG20"},{"key":"R06C12","gridRow":6,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ19","buildingCell":"AJ20"},{"key":"R06C13","gridRow":6,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM19","buildingCell":"AM20"},{"key":"R07C07","gridRow":7,"gridCol":7,"level":7,"rawLabel":"Great Pyramid / Lv. 7","levelCell":"V21","buildingCell":"V22"},{"key":"R08C01","gridRow":8,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E23","buildingCell":"E24"},{"key":"R08C02","gridRow":8,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H23","buildingCell":"H24"},{"key":"R08C03","gridRow":8,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K23","buildingCell":"K24"},{"key":"R08C04","gridRow":8,"gridCol":4,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"N23","buildingCell":"N24"},{"key":"R08C05","gridRow":8,"gridCol":5,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"Q23","buildingCell":"Q24"},{"key":"R08C06","gridRow":8,"gridCol":6,"level":6,"rawLabel":"SJ / Lv. 6","levelCell":"T23","buildingCell":"T24"},{"key":"R08C08","gridRow":8,"gridCol":8,"level":6,"rawLabel":"SJ / Lv. 6","levelCell":"X23","buildingCell":"X24"},{"key":"R08C09","gridRow":8,"gridCol":9,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"AA23","buildingCell":"AA24"},{"key":"R08C10","gridRow":8,"gridCol":10,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AD23","buildingCell":"AD24"},{"key":"R08C11","gridRow":8,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG23","buildingCell":"AG24"},{"key":"R08C12","gridRow":8,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ23","buildingCell":"AJ24"},{"key":"R08C13","gridRow":8,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM23","buildingCell":"AM24"},{"key":"R09C01","gridRow":9,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E26","buildingCell":"E27"},{"key":"R09C02","gridRow":9,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H26","buildingCell":"H27"},{"key":"R09C03","gridRow":9,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K26","buildingCell":"K27"},{"key":"R09C04","gridRow":9,"gridCol":4,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"N26","buildingCell":"N27"},{"key":"R09C05","gridRow":9,"gridCol":5,"level":5,"rawLabel":"TP / Lv. 5","levelCell":"Q26","buildingCell":"Q27"},{"key":"R09C06","gridRow":9,"gridCol":6,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"T26","buildingCell":"T27"},{"key":"R09C08","gridRow":9,"gridCol":8,"level":5,"rawLabel":"AT / Lv. 5","levelCell":"X26","buildingCell":"X27"},{"key":"R09C09","gridRow":9,"gridCol":9,"level":5,"rawLabel":"TP / Lv. 5","levelCell":"AA26","buildingCell":"AA27"},{"key":"R09C10","gridRow":9,"gridCol":10,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AD26","buildingCell":"AD27"},{"key":"R09C11","gridRow":9,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG26","buildingCell":"AG27"},{"key":"R09C12","gridRow":9,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ26","buildingCell":"AJ27"},{"key":"R09C13","gridRow":9,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM26","buildingCell":"AM27"},{"key":"R10C01","gridRow":10,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E29","buildingCell":"E30"},{"key":"R10C02","gridRow":10,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H29","buildingCell":"H30"},{"key":"R10C03","gridRow":10,"gridCol":3,"level":3,"rawLabel":"T / Lv. 3","levelCell":"K29","buildingCell":"K30"},{"key":"R10C04","gridRow":10,"gridCol":4,"level":4,"rawLabel":"TP / Lv. 4","levelCell":"N29","buildingCell":"N30"},{"key":"R10C05","gridRow":10,"gridCol":5,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"Q29","buildingCell":"Q30"},{"key":"R10C06","gridRow":10,"gridCol":6,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"T29","buildingCell":"T30"},{"key":"R10C08","gridRow":10,"gridCol":8,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"X29","buildingCell":"X30"},{"key":"R10C09","gridRow":10,"gridCol":9,"level":4,"rawLabel":"TS / Lv. 4","levelCell":"AA29","buildingCell":"AA30"},{"key":"R10C10","gridRow":10,"gridCol":10,"level":4,"rawLabel":"TP / Lv. 4","levelCell":"AD29","buildingCell":"AD30"},{"key":"R10C11","gridRow":10,"gridCol":11,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AG29","buildingCell":"AG30"},{"key":"R10C12","gridRow":10,"gridCol":12,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AJ29","buildingCell":"AJ30"},{"key":"R10C13","gridRow":10,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM29","buildingCell":"AM30"},{"key":"R11C01","gridRow":11,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E32","buildingCell":"E33"},{"key":"R11C02","gridRow":11,"gridCol":2,"level":2,"rawLabel":"A / Lv. 2","levelCell":"H32","buildingCell":"H33"},{"key":"R11C03","gridRow":11,"gridCol":3,"level":3,"rawLabel":"TP / Lv. 3","levelCell":"K32","buildingCell":"K33"},{"key":"R11C04","gridRow":11,"gridCol":4,"level":3,"rawLabel":"T / Lv. 3","levelCell":"N32","buildingCell":"N33"},{"key":"R11C05","gridRow":11,"gridCol":5,"level":3,"rawLabel":"T / Lv. 3","levelCell":"Q32","buildingCell":"Q33"},{"key":"R11C06","gridRow":11,"gridCol":6,"level":3,"rawLabel":"T / Lv. 3","levelCell":"T32","buildingCell":"T33"},{"key":"R11C08","gridRow":11,"gridCol":8,"level":3,"rawLabel":"T / Lv. 3","levelCell":"X32","buildingCell":"X33"},{"key":"R11C09","gridRow":11,"gridCol":9,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AA32","buildingCell":"AA33"},{"key":"R11C10","gridRow":11,"gridCol":10,"level":3,"rawLabel":"T / Lv. 3","levelCell":"AD32","buildingCell":"AD33"},{"key":"R11C11","gridRow":11,"gridCol":11,"level":3,"rawLabel":"TP / Lv. 3","levelCell":"AG32","buildingCell":"AG33"},{"key":"R11C12","gridRow":11,"gridCol":12,"level":2,"rawLabel":"T / Lv. 2","levelCell":"AJ32","buildingCell":"AJ33"},{"key":"R11C13","gridRow":11,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM32","buildingCell":"AM33"},{"key":"R12C01","gridRow":12,"gridCol":1,"level":1,"rawLabel":"V / Lv. 1","levelCell":"E35","buildingCell":"E36"},{"key":"R12C02","gridRow":12,"gridCol":2,"level":2,"rawLabel":"TP / Lv. 2","levelCell":"H35","buildingCell":"H36"},{"key":"R12C03","gridRow":12,"gridCol":3,"level":2,"rawLabel":"A / Lv. 2","levelCell":"K35","buildingCell":"K36"},{"key":"R12C04","gridRow":12,"gridCol":4,"level":2,"rawLabel":"A / Lv. 2","levelCell":"N35","buildingCell":"N36"},{"key":"R12C05","gridRow":12,"gridCol":5,"level":2,"rawLabel":"A / Lv. 2","levelCell":"Q35","buildingCell":"Q36"},{"key":"R12C06","gridRow":12,"gridCol":6,"level":2,"rawLabel":"A / Lv. 2","levelCell":"T35","buildingCell":"T36"},{"key":"R12C08","gridRow":12,"gridCol":8,"level":2,"rawLabel":"A / Lv. 2","levelCell":"X35","buildingCell":"X36"},{"key":"R12C09","gridRow":12,"gridCol":9,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AA35","buildingCell":"AA36"},{"key":"R12C10","gridRow":12,"gridCol":10,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AD35","buildingCell":"AD36"},{"key":"R12C11","gridRow":12,"gridCol":11,"level":2,"rawLabel":"A / Lv. 2","levelCell":"AG35","buildingCell":"AG36"},{"key":"R12C12","gridRow":12,"gridCol":12,"level":2,"rawLabel":"TP / Lv. 2","levelCell":"AJ35","buildingCell":"AJ36"},{"key":"R12C13","gridRow":12,"gridCol":13,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AM35","buildingCell":"AM36"},{"key":"R13C01","gridRow":13,"gridCol":1,"level":1,"rawLabel":"TP / Lv. 1","levelCell":"E38","buildingCell":"E39"},{"key":"R13C02","gridRow":13,"gridCol":2,"level":1,"rawLabel":"V / Lv. 1","levelCell":"H38","buildingCell":"H39"},{"key":"R13C03","gridRow":13,"gridCol":3,"level":1,"rawLabel":"V / Lv. 1","levelCell":"K38","buildingCell":"K39"},{"key":"R13C04","gridRow":13,"gridCol":4,"level":1,"rawLabel":"V / Lv. 1","levelCell":"N38","buildingCell":"N39"},{"key":"R13C05","gridRow":13,"gridCol":5,"level":1,"rawLabel":"V / Lv. 1","levelCell":"Q38","buildingCell":"Q39"},{"key":"R13C06","gridRow":13,"gridCol":6,"level":1,"rawLabel":"V / Lv. 1","levelCell":"T38","buildingCell":"T39"},{"key":"R13C08","gridRow":13,"gridCol":8,"level":1,"rawLabel":"V / Lv. 1","levelCell":"X38","buildingCell":"X39"},{"key":"R13C09","gridRow":13,"gridCol":9,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AA38","buildingCell":"AA39"},{"key":"R13C10","gridRow":13,"gridCol":10,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AD38","buildingCell":"AD39"},{"key":"R13C11","gridRow":13,"gridCol":11,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AG38","buildingCell":"AG39"},{"key":"R13C12","gridRow":13,"gridCol":12,"level":1,"rawLabel":"V / Lv. 1","levelCell":"AJ38","buildingCell":"AJ39"},{"key":"R13C13","gridRow":13,"gridCol":13,"level":1,"rawLabel":"TP / Lv. 1","levelCell":"AM38","buildingCell":"AM39"}];
 const STORAGE_KEY = "season3-excel-map-planner-v2";
+const DEFAULT_ALLIANCES = [
+  { id: "a1", name: "Alliance 1", color: "#70ad47" },
+  { id: "a2", name: "Alliance 2", color: "#5b9bd5" },
+  { id: "a3", name: "Alliance 3", color: "#ffc000" },
+  { id: "a4", name: "Alliance 4", color: "#c00000" }
+];
+const ACTIVITY_CONFIG = window.SEASON3_ACTIVITY_CONFIG || {};
+const sync = {
+  socket: null,
+  room: "",
+  retryTimer: 0,
+  broadcastTimer: 0,
+  applyingRemote: false
+};
 let state = loadState();
 let selectedKey = "";
 
-function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Array.isArray(saved.alliances) && saved.claims) return saved;
-  } catch (error) {}
+function defaultState() {
   return {
     selectedAllianceId: "a1",
-    alliances: [
-      { id: "a1", name: "Alliance 1", color: "#70ad47" },
-      { id: "a2", name: "Alliance 2", color: "#5b9bd5" },
-      { id: "a3", name: "Alliance 3", color: "#ffc000" },
-      { id: "a4", name: "Alliance 4", color: "#c00000" }
-    ],
+    alliances: DEFAULT_ALLIANCES.map(alliance => ({ ...alliance })),
     claims: {}
   };
 }
-function saveState() {
+function normalizeState(candidate, options = {}) {
+  const fallback = defaultState();
+  const rawAlliances = Array.isArray(candidate?.alliances) && candidate.alliances.length
+    ? candidate.alliances
+    : fallback.alliances;
+  const alliances = rawAlliances
+    .filter(item => item && item.id && item.name)
+    .map(item => ({
+      id: String(item.id),
+      name: String(item.name),
+      color: /^#[0-9a-f]{6}$/i.test(item.color || "") ? item.color : "#70ad47"
+    }));
+  const selectedAllianceId = options.keepSelectedAllianceId || candidate?.selectedAllianceId || fallback.selectedAllianceId;
+  return {
+    selectedAllianceId: alliances.some(item => item.id === selectedAllianceId)
+      ? selectedAllianceId
+      : alliances[0]?.id || "a1",
+    alliances,
+    claims: candidate?.claims && typeof candidate.claims === "object" ? candidate.claims : {}
+  };
+}
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && Array.isArray(saved.alliances) && saved.claims) return normalizeState(saved);
+  } catch (error) {}
+  return defaultState();
+}
+function sharedState() {
+  return {
+    alliances: state.alliances,
+    claims: state.claims
+  };
+}
+function persistState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function saveState(options = {}) {
+  persistState();
+  if (options.broadcast !== false && !sync.applyingRemote) scheduleBroadcast();
+}
+function syncRoom() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("room") || ACTIVITY_CONFIG.room || "season3";
+}
+function syncUrl() {
+  if (window.location.protocol === "file:" || ACTIVITY_CONFIG.sync === false) return "";
+  if (ACTIVITY_CONFIG.syncUrl) return ACTIVITY_CONFIG.syncUrl;
+  const scheme = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${scheme}://${window.location.host}/sync`;
+}
+function setSyncStatus(label, tone = "offline") {
+  const status = document.querySelector("[data-sync-status]");
+  if (!status) return;
+  status.textContent = label;
+  status.className = `sync-status ${tone}`;
+}
+function applySharedState(shared) {
+  if (!shared || typeof shared !== "object") return;
+  const selectedAllianceId = state.selectedAllianceId;
+  sync.applyingRemote = true;
+  state = normalizeState({
+    ...state,
+    alliances: shared.alliances,
+    claims: shared.claims,
+    selectedAllianceId
+  }, { keepSelectedAllianceId: selectedAllianceId });
+  persistState();
+  renderAll();
+  sync.applyingRemote = false;
+}
+function sendSharedState() {
+  if (!sync.socket || sync.socket.readyState !== WebSocket.OPEN) return;
+  sync.socket.send(JSON.stringify({
+    type: "state",
+    room: sync.room,
+    state: sharedState()
+  }));
+}
+function scheduleBroadcast() {
+  if (!sync.socket || sync.socket.readyState !== WebSocket.OPEN) return;
+  clearTimeout(sync.broadcastTimer);
+  sync.broadcastTimer = setTimeout(sendSharedState, 120);
+}
+function connectSync() {
+  const url = syncUrl();
+  if (!url || !("WebSocket" in window)) {
+    setSyncStatus("Local only", "offline");
+    return;
+  }
+  clearTimeout(sync.retryTimer);
+  sync.room = syncRoom();
+  setSyncStatus("Connecting", "connecting");
+  sync.socket = new WebSocket(`${url}?room=${encodeURIComponent(sync.room)}`);
+  sync.socket.addEventListener("open", () => {
+    setSyncStatus(`Live: ${sync.room}`, "live");
+    sync.socket.send(JSON.stringify({
+      type: "hello",
+      room: sync.room,
+      state: sharedState()
+    }));
+  });
+  sync.socket.addEventListener("message", event => {
+    try {
+      const message = JSON.parse(event.data);
+      if (message.type === "state") applySharedState(message.state);
+    } catch (error) {}
+  });
+  sync.socket.addEventListener("close", () => {
+    setSyncStatus("Offline copy", "offline");
+    sync.retryTimer = setTimeout(connectSync, 2500);
+  });
+  sync.socket.addEventListener("error", () => {
+    setSyncStatus("Sync error", "offline");
+  });
 }
 function alliance(id) {
   return state.alliances.find(item => item.id === id);
@@ -476,7 +625,7 @@ document.addEventListener("click", event => {
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelector("[data-active-alliance]").addEventListener("change", event => {
     state.selectedAllianceId = event.target.value;
-    saveState();
+    saveState({ broadcast: false });
   });
   document.querySelector("[data-add-alliance]").addEventListener("click", () => {
     const name = document.querySelector("[data-alliance-name]").value.trim();
@@ -520,7 +669,7 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const imported = JSON.parse(reader.result);
         if (!Array.isArray(imported.alliances) || !imported.claims) throw new Error("Bad plan");
-        state = imported;
+        state = normalizeState(imported);
         selectedKey = "";
         saveState();
         renderAll();
@@ -533,6 +682,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelector("[data-print]").addEventListener("click", () => window.print());
   renderAll();
+  connectSync();
 });
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
