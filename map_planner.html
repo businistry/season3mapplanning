@@ -371,6 +371,7 @@ const sync = {
   socket: null,
   room: "",
   retryTimer: 0,
+  retryDelay: 1000,
   broadcastTimer: 0,
   applyingRemote: false
 };
@@ -407,7 +408,9 @@ function normalizeState(candidate, options = {}) {
 }
 function loadState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const key = storageKey();
+    const legacyValue = key.endsWith(":season3") ? localStorage.getItem(STORAGE_KEY) : null;
+    const saved = JSON.parse(localStorage.getItem(key) || legacyValue);
     if (saved && Array.isArray(saved.alliances) && saved.claims) return normalizeState(saved);
   } catch (error) {}
   return defaultState();
@@ -419,7 +422,7 @@ function sharedState() {
   };
 }
 function persistState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(storageKey(), JSON.stringify(state));
 }
 function saveState(options = {}) {
   persistState();
@@ -428,6 +431,9 @@ function saveState(options = {}) {
 function syncRoom() {
   const params = new URLSearchParams(window.location.search);
   return params.get("room") || ACTIVITY_CONFIG.room || "season3";
+}
+function storageKey() {
+  return `${STORAGE_KEY}:${syncRoom()}`;
 }
 function syncUrl() {
   if (window.location.protocol === "file:" || ACTIVITY_CONFIG.sync === false) return "";
@@ -479,6 +485,7 @@ function connectSync() {
   setSyncStatus("Connecting", "connecting");
   sync.socket = new WebSocket(`${url}?room=${encodeURIComponent(sync.room)}`);
   sync.socket.addEventListener("open", () => {
+    sync.retryDelay = 1000;
     setSyncStatus(`Live: ${sync.room}`, "live");
     sync.socket.send(JSON.stringify({
       type: "hello",
@@ -490,11 +497,14 @@ function connectSync() {
     try {
       const message = JSON.parse(event.data);
       if (message.type === "state") applySharedState(message.state);
+      if (message.type === "error") setSyncStatus(message.message || "Sync error", "offline");
     } catch (error) {}
   });
   sync.socket.addEventListener("close", () => {
-    setSyncStatus("Offline copy", "offline");
-    sync.retryTimer = setTimeout(connectSync, 2500);
+    const delay = sync.retryDelay;
+    sync.retryDelay = Math.min(Math.round(sync.retryDelay * 1.8), 15000);
+    setSyncStatus(`Reconnecting in ${Math.ceil(delay / 1000)}s`, "connecting");
+    sync.retryTimer = setTimeout(connectSync, delay);
   });
   sync.socket.addEventListener("error", () => {
     setSyncStatus("Sync error", "offline");

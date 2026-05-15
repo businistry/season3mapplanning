@@ -12,6 +12,7 @@
     "@discord/embedded-app-sdk": "^2.5.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "pg": "^8.20.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
