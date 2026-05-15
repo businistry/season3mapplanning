@@ -12,12 +12,7 @@ const port = Number(process.env.PORT || 3000);
 const defaultRoom = process.env.SEASON3_ROOM || "season3";
 const instanceId = `${process.pid}-${Date.now()}`;
 const rooms = new Map();
-const postgresConfig = process.env.DATABASE_URL
-  ? {
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : undefined
-    }
-  : null;
+const postgresConfig = buildPostgresConfig();
 const pool = postgresConfig ? new Pool(postgresConfig) : null;
 let notificationClient = null;
 
@@ -28,6 +23,30 @@ function defaultAlliances() {
     { id: "a3", name: "Alliance 3", color: "#ffc000" },
     { id: "a4", name: "Alliance 4", color: "#c00000" }
   ];
+}
+
+function buildPostgresConfig() {
+  if (!process.env.DATABASE_URL) return null;
+
+  const config = {
+    connectionString: process.env.DATABASE_URL
+  };
+
+  try {
+    const url = new URL(process.env.DATABASE_URL);
+    if (url.searchParams.get("channel_binding") === "require") {
+      config.enableChannelBinding = true;
+    }
+    if (process.env.PGSSLMODE === "require" && !url.searchParams.has("sslmode")) {
+      config.ssl = { rejectUnauthorized: false };
+    }
+  } catch (error) {
+    if (process.env.PGSSLMODE === "require") {
+      config.ssl = { rejectUnauthorized: false };
+    }
+  }
+
+  return config;
 }
 
 function normalizeSharedState(input) {

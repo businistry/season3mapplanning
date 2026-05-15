@@ -44,6 +44,8 @@ http://localhost:3000/map_planner.html?room=my-server-name
 
 Use the internal URL when the app and database are in the same Render account and region. It keeps the app-to-database traffic on Render's private network.
 
+For Neon, paste the pooled connection string into `DATABASE_URL`. If the URL includes `sslmode=require&channel_binding=require`, the server enables TLS and channel binding automatically.
+
 The server creates the `map_room_states` table automatically on startup. Each room is saved as one JSON document, so `?room=my-server-name` keeps that server's plan separate.
 
 ## Realtime behavior
