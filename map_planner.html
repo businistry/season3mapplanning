@@ -97,6 +97,15 @@ button {
   background: #fce4d6;
   border-color: #c65911;
 }
+.xl-button.compact {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+.xl-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
 .planner-bar {
   background: #fff;
   border-bottom: 1px solid #c8c8c8;
@@ -131,6 +140,30 @@ button {
   display: grid;
   grid-template-columns: 1fr 46px auto;
   gap: 6px;
+}
+.alliance-editor {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  max-width: 560px;
+}
+.alliance-edit-row {
+  display: grid;
+  grid-template-columns: 36px minmax(100px, 1fr) auto auto;
+  gap: 5px;
+  align-items: center;
+}
+.alliance-edit-row input[type="color"] {
+  width: 36px;
+  min-height: 24px;
+  padding: 2px;
+}
+.alliance-edit-row input[type="text"] {
+  min-width: 0;
+  min-height: 24px;
+  border: 1px solid #b8b8b8;
+  padding: 2px 6px;
+  font-size: 12px;
 }
 .selected-box {
   border: 1px solid #d0d0d0;
@@ -293,6 +326,9 @@ button {
   .planner-bar {
     grid-template-columns: 1fr;
   }
+  .alliance-edit-row {
+    grid-template-columns: 36px minmax(120px, 1fr) auto auto;
+  }
 }
 @media print {
   .app-header,
@@ -341,6 +377,7 @@ button {
         <input type="color" value="#70ad47" data-alliance-color>
         <button class="xl-button primary" data-add-alliance>Add alliance</button>
       </div>
+      <div class="alliance-editor" data-alliance-editor></div>
       <p class="source-note">R11C12 follows the map sheet correction: it is shown as Altar Lv 2 to preserve the four-way symmetry noted in the workbook.</p>
     </div>
     <div>
@@ -553,12 +590,16 @@ function targetLabel(key) {
   return cell.dataset.claimCell === "iron" ? `${cell.dataset.cell} - ${text}` : text;
 }
 function renderAll() {
+  renderActiveAllianceSelect();
+  renderClaimCells();
+  renderAllianceList();
+  renderAllianceEditor();
+  renderSelected();
+}
+function renderActiveAllianceSelect() {
   const active = document.querySelector("[data-active-alliance]");
   active.innerHTML = state.alliances.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join("");
   active.value = state.selectedAllianceId;
-  renderClaimCells();
-  renderAllianceList();
-  renderSelected();
 }
 function renderClaimCells() {
   document.querySelectorAll("[data-key]").forEach(cell => {
@@ -596,6 +637,17 @@ function renderAllianceList() {
     const count = Object.values(state.claims).filter(c => c.allianceId === a.id).length;
     return `<span class="alliance-pill"><span class="swatch" style="--swatch:${escapeHtml(a.color)}"></span>${escapeHtml(a.name)} <strong>${count}</strong></span>`;
   }).join("");
+}
+function renderAllianceEditor() {
+  const wrap = document.querySelector("[data-alliance-editor]");
+  wrap.innerHTML = state.alliances.map(a => `
+    <div class="alliance-edit-row" data-alliance-row="${escapeHtml(a.id)}">
+      <input type="color" value="${escapeHtml(a.color)}" data-alliance-edit-color="${escapeHtml(a.id)}" aria-label="${escapeHtml(a.name)} color">
+      <input type="text" value="${escapeHtml(a.name)}" data-alliance-edit-name="${escapeHtml(a.id)}" aria-label="Alliance name">
+      <button class="xl-button compact" data-use-alliance="${escapeHtml(a.id)}" ${a.id === state.selectedAllianceId ? "disabled" : ""}>Use</button>
+      <button class="xl-button danger compact" data-remove-alliance="${escapeHtml(a.id)}" ${state.alliances.length <= 1 ? "disabled" : ""}>Remove</button>
+    </div>
+  `).join("");
 }
 function renderSelected() {
   const box = document.querySelector("[data-selected]");
@@ -648,6 +700,44 @@ document.addEventListener("DOMContentLoaded", () => {
     saveState();
     renderAll();
   });
+  document.querySelector("[data-alliance-editor]").addEventListener("input", event => {
+    const nameInput = event.target.closest("[data-alliance-edit-name]");
+    const colorInput = event.target.closest("[data-alliance-edit-color]");
+    const id = nameInput?.dataset.allianceEditName || colorInput?.dataset.allianceEditColor;
+    if (!id) return;
+    const item = alliance(id);
+    if (!item) return;
+    if (nameInput) item.name = nameInput.value.trim() || "Alliance";
+    if (colorInput) item.color = colorInput.value;
+    saveState();
+    renderActiveAllianceSelect();
+    renderClaimCells();
+    renderAllianceList();
+    renderSelected();
+  });
+  document.querySelector("[data-alliance-editor]").addEventListener("click", event => {
+    const useButton = event.target.closest("[data-use-alliance]");
+    const removeButton = event.target.closest("[data-remove-alliance]");
+    if (useButton) {
+      state.selectedAllianceId = useButton.dataset.useAlliance;
+      saveState({ broadcast: false });
+      renderAll();
+      return;
+    }
+    if (!removeButton) return;
+    const id = removeButton.dataset.removeAlliance;
+    const item = alliance(id);
+    if (!item || state.alliances.length <= 1) return;
+    if (!confirm(`Remove ${item.name} and clear its assigned tiles?`)) return;
+    state.alliances = state.alliances.filter(a => a.id !== id);
+    Object.entries(state.claims).forEach(([key, claim]) => {
+      if (claim.allianceId === id) delete state.claims[key];
+    });
+    if (state.selectedAllianceId === id) state.selectedAllianceId = state.alliances[0].id;
+    selectedKey = "";
+    saveState();
+    renderAll();
+  });
   document.querySelector("[data-clear-selected]").addEventListener("click", () => {
     if (!selectedKey) return;
     delete state.claims[selectedKey];
@@ -655,8 +745,8 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAll();
   });
   document.querySelector("[data-reset]").addEventListener("click", () => {
-    if (!confirm("Clear all assignments and notes?")) return;
-    state.claims = {};
+    if (!confirm("Clear all assignments, notes, alliance names, and alliance colors?")) return;
+    state = defaultState();
     selectedKey = "";
     saveState();
     renderAll();
